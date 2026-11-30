@@ -1,0 +1,26 @@
+# Saida de compilacao (qmake / MSVC)
+build/
+debug/
+release/
+.qmake.stash
+Makefile*
+*.obj
+*.dll
+*.exp
+*.lib
+*.pdb
+
+# Pacotes gerados por release
+dist/
+
+# Dependencias externas
+node_modules/
+
+# Relatorios de teste gerados
+test-results.*
+test-report.txt
+parallel-test-results.txt
+release-*-tests*.txt
+
+# Rascunhos de sessão
+.tmp/
