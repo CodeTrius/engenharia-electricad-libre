@@ -4,6 +4,7 @@ debug/
 release/
 .qmake.stash
 Makefile*
+tests/target_wrapper.bat
 *.obj
 *.dll
 *.exp
