@@ -56,6 +56,7 @@ double connectionLength(const WiringConnection &connection,
 struct LoadPathResult {
     double currentMomentAmpMeters {0.0};
     double distanceMeters {0.0};
+    bool allLoadsReachable {true};
 };
 
 LoadPathResult worstLoadPath(const QString &circuit,
@@ -77,7 +78,10 @@ LoadPathResult worstLoadPath(const QString &circuit,
         graph[from].append({to, length});
         graph[to].append({from, length});
     }
-    if (!graph.contains(kBoardNode)) return worst;
+    if (!graph.contains(kBoardNode)) {
+        worst.allLoadsReachable = loadIds.isEmpty();
+        return worst;
+    }
 
     QMap<QString, double> distances;
     QMap<QString, QString> parent;
@@ -138,6 +142,7 @@ LoadPathResult worstLoadPath(const QString &circuit,
     for (const QString &loadId : loadIds) {
         if (!std::isfinite(distances.value(
                 loadId, std::numeric_limits<double>::infinity()))) {
+            worst.allLoadsReachable = false;
             continue;
         }
         double moment = 0.0;
@@ -384,6 +389,8 @@ QList<VoltageDropResult> VoltageDropAnalyzer::analyze(
             result.status = QStringLiteral("Seção do condutor pendente");
         } else if (result.currentAmps <= 0.0) {
             result.status = QStringLiteral("Circuito sem carga calculável");
+        } else if (!worst.allLoadsReachable) {
+            result.status = QStringLiteral("Existem cargas sem percurso até o quadro");
         } else if (result.currentMomentAmpMeters <= 0.0) {
             result.status = QStringLiteral("Percurso até a carga pendente");
         } else if (resistivityOhmSquareMmPerMeter <= 0.0 || limitPercent <= 0.0) {
