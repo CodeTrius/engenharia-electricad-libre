@@ -310,6 +310,7 @@ private slots:
     void materialEstimateAddsVerticalRuns();
     void voltageDropUsesLongestManualPath();
     void voltageDropAccumulatesCurrentAlongBranches();
+    void voltageDropRejectsDisconnectedLoad();
     void voltageDropAddsFeederShare();
     void boardHierarchyResolvesSupplyChain();
     void voltageDropUsesWholeBoardChain();
@@ -3877,6 +3878,47 @@ void ElectricalModelTest::voltageDropAccumulatesCurrentAlongBranches()
     QCOMPARE(result.currentMomentAmpMeters, 150.0);
     // 2 x 150 x (0,020 / 2,5) = 2,4 V
     QVERIFY(qAbs(result.voltageDropVolts - 2.4) < 1.0e-9);
+}
+
+void ElectricalModelTest::voltageDropRejectsDisconnectedLoad()
+{
+    ElectricalPoint near;
+    near.id = QStringLiteral("p1");
+    near.type = QStringLiteral("TUG");
+    near.circuit = QStringLiteral("C1");
+    ElectricalPoint far = near;
+    far.id = QStringLiteral("p2");
+
+    CircuitSummary circuit;
+    circuit.id = QStringLiteral("C1");
+    circuit.configured = true;
+    circuit.voltage = 127;
+    circuit.phases = 1;
+    circuit.powerFactor = 1.0;
+    circuit.efficiency = 1.0;
+    circuit.cableSquareMm = 2.5;
+    circuit.totalPowerWatts = 1270.0;
+
+    WiringConnection boardToNear;
+    boardToNear.circuit = circuit.id;
+    boardToNear.toPointId = near.id;
+    boardToNear.x1 = 0.0;
+    boardToNear.y1 = 0.0;
+    boardToNear.x2 = 10.0;
+    boardToNear.y2 = 0.0;
+
+    const auto result = VoltageDropAnalyzer::analyze(
+        {near, far}, {circuit}, {boardToNear},
+        1.0, 0.020, 0.0, 10.0).first();
+    QVERIFY(!result.calculated);
+    QVERIFY(!result.withinLimit);
+    QVERIFY(result.status.contains(QStringLiteral("sem percurso")));
+
+    const auto connected = VoltageDropAnalyzer::analyze(
+        {near}, {circuit}, {boardToNear},
+        1.0, 0.020, 0.0, 10.0).first();
+    QVERIFY(connected.calculated);
+    QVERIFY(qAbs(connected.voltageDropVolts - 1.6) < 1.0e-9);
 }
 
 void ElectricalModelTest::voltageDropAddsFeederShare()
